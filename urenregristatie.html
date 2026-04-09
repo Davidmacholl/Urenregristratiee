@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Urenregistratie</title>
+  <style>
+    body {
+      font-family: Arial;
+      max-width: 700px;
+      margin: auto;
+      background: #f5f5f5;
+    }
+
+    .box {
+      background: white;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 6px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      margin-top: 5px;
+      padding: 6px;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      background: white;
+      border-collapse: collapse;
+    }
+
+    td,
+    th {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Urenregistratie</h1>
+
+  <div class="box">
+    <input id="naam" placeholder="Naam">
+    <input id="project" placeholder="Project">
+    <input type="date" id="datum">
+    <input type="time" id="start">
+    <input type="time" id="eind">
+    <p id="uren"></p>
+    <textarea id="omschrijving" placeholder="Wat gedaan"></textarea>
+    <button onclick="opslaan()">Opslaan</button>
+    <button onclick="exportCSV()">Download CSV</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Naam</th>
+        <th>Project</th>
+        <th>Datum</th>
+        <th>Start</th>
+        <th>Eind</th>
+        <th>Uren</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tabel"></tbody>
+  </table>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    $('datum').value = new Date().toISOString().split('T')[0];
+    $('start').onchange = calc;
+    $('eind').onchange = calc;
+
+
+    function calc() {
+      let s = $('start').value, e = $('eind').value;
+      if (!s || !e) return;
+      if (!geldig(s) || !geldig(e)) return $('uren').textContent = "24u tijd";
+      let u = (time(e) - time(s)) / 60;
+      $('uren').textContent = u > 0 ? u.toFixed(2).replace('.', ',') + " uur" : "Foute tijd";
+    }
+
+    function opslaan() {
+      let r = {
+        naam: $('naam').value,
+        project: $('project').value,
+        datum: $('datum').value,
+        start: $('start').value,
+        eind: $('eind').value,
+        oms: $('omschrijving').value
+      };
+
+      if (!r.naam || !r.project || !r.start || !r.eind) return alert("Vul alles in");
+      if (!geldig(r.start) || !geldig(r.eind)) return alert("Gebruik 24u tijd");
+
+      let uren = ((time(r.eind) - time(r.start)) / 60).toFixed(2);
+      if (uren <= 0) return alert("Foute tijd");
+
+      r.uren = uren;
+
+      let data = JSON.parse(localStorage.getItem('uren') || '[]');
+      data.push(r);
+      localStorage.setItem('uren', JSON.stringify(data));
+
+      laad();
+      document.querySelectorAll('input,textarea').forEach(i => i.value = "");
+    }
+
+    function laad() {
+      let data = JSON.parse(localStorage.getItem('uren') || '[]');
+      $('tabel').innerHTML = "";
+      data.forEach((r, i) => {
+        $('tabel').innerHTML += `
+    <tr>
+      <td>${r.naam}</td>
+      <td>${r.project}</td>
+      <td>${r.datum}</td>
+      <td>${r.start}</td>
+      <td>${r.eind}</td>
+      <td>${r.uren.replace('.', ',')}</td>
+      <td><button onclick="del(${i})">X</button></td>
+    </tr>`;
+      });
+    }
+
+    function del(i) {
+      let data = JSON.parse(localStorage.getItem('uren') || '[]');
+      data.splice(i, 1);
+      localStorage.setItem('uren', JSON.stringify(data));
+      laad();
+    }
+
+    function exportCSV() {
+      let data = JSON.parse(localStorage.getItem('uren') || '[]');
+      if (!data.length) return alert("Geen data");
+
+      let csv = "naam,project,datum,start,eind,uren\n";
+      data.forEach(r => {
+        csv += `${r.naam},${r.project},${r.datum},${r.start},${r.eind},${r.uren.replace('.', ',')}\n`;
+      });
+
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv]));
+      a.download = "uren.csv";
+      a.click();
+    }
+
+    laad();
+  </script>
+
+</body>
+
+</html>

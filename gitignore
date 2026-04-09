@@ -1,0 +1,13 @@
+# Mac rommel
+.DS_Store
+
+# Windows rommel
+Thumbs.db
+desktop.ini
+
+# Editor mappen
+.vscode/
+.idea/
+
+# Gedownloade CSV bestanden (die hoef je niet op GitHub te zetten)
+*.csv
